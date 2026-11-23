@@ -10,7 +10,7 @@
 >
 > Cloudflare, anycast ağı kullanır; bu nedenle DNS sorguları genellikle Türkiye'deki veya ağ açısından en yakın Cloudflare noktasına yönlendirilir. Bu ifade, her sorgunun fiziksel olarak Türkiye sınırları içindeki tek bir sunucuda işleneceği garantisi anlamına gelmez.
 
-> **macOS desteği:** Bu fork artık macOS'ta da çalışır (Intel ve Apple Silicon); macOS komut dosyaları da varsayılan olarak Cloudflare DNS (`1.1.1.1` / `1.0.0.1`) kullanır.
+> **macOS desteği:** Bu fork artık macOS'ta da çalışır (Intel ve Apple Silicon); macOS komut dosyaları da varsayılan olarak Cloudflare DNS (`1.1.1.1` / `1.0.0.1`) kullanır. Hazır paket: **[goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip)**
 > Hızlı başlangıç için **[`macOS Kullanıcıları İçin`](#macos-kullan%C4%B1c%C4%B1lar%C4%B1-i%CC%87%C3%A7in)** başlığını ziyaret edebilirsiniz.
 
 > Detaylı kurulum ve kullanım talimatları için **[`macos/README.md`](macos/README.md)** dosyasına bakın.
@@ -102,22 +102,39 @@ GoodbyeDPI'ı tamamen kapatmak ve silmek, bununla birlikte DNS atamasını kald�
 > HTTP başlık karıştırma kombinasyonları kullanılır. Detaylar ve tam
 > Windows ↔ macOS yöntem eşlemesi için **[`macos/README.md`](macos/README.md)**.
 
-macOS kullanıcıları için özet:
+### Hazır Paket ile Kurulum (Önerilen)
+
+- [goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip) dosyasını indirin. Paket hem Intel hem Apple Silicon (M serisi) Mac'lerde çalışan universal bir `ciadpi` içerir; Xcode veya derleme gerekmez.
+- ZIP dosyasını kalıcı olarak duracağı bir konuma çıkarın, örneğin `~/goodbyedpi`. Hizmet bu klasördeki dosyaları kullanacağından kurulumdan sonra klasörü taşımayın. macOS'un gizlilik korumaları nedeniyle **İndirilenler, Masaüstü veya Belgeler** klasörlerini kullanmayın.
+- Terminal'i açıp aşağıdaki komutları çalıştırın:
 
 ```bash
-# 1. Tek seferlik kurulum
+cd ~/goodbyedpi/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos
+
+# macOS, internetten indirilen imzasız dosyaları engeller; bu işareti kaldırın
+xattr -dr com.apple.quarantine .
+
+# Tek seferlik kullanım (Ctrl-C ile çıkınca ayarlar otomatik geri alınır)
+sudo ./macos/scripts/turkey_dnsredir.sh
+
+# veya hizmet olarak kurma (her açılışta otomatik başlar)
+sudo ./macos/scripts/service_install_dnsredir_turkey.sh
+
+# Hizmeti kaldırma + ağ ayarlarını eski haline döndürme
+sudo ./macos/scripts/service_remove.sh
+```
+
+Varsayılan yöntem ile alternatif yöntem 3, 4 ve 5 sistem DNS'ini Cloudflare DNS'e (`1.1.1.1` / `1.0.0.1`) ayarlar; kaldırıldığında önceki DNS ayarlarınız geri yüklenir. Diğer alternatif yöntemler ve split tunnel modu için **[`macos/README.md`](macos/README.md)** dosyasına bakın.
+
+### Kaynaktan Derleme
+
+Xcode Command Line Tools (`xcode-select --install`) gerekir:
+
+```bash
 git clone https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare.git
 cd GoodbyeDPI-Turkey-Cloudflare
 ./macos/build.sh                                            # ciadpi'yi derler
-
-# 2. Tek seferlik kullanım (Ctrl-C ile çıkınca ayarlar otomatik geri alınır)
 sudo ./macos/scripts/turkey_dnsredir.sh
-
-# 3. Hizmet olarak kurma (her açılışta otomatik başlar)
-sudo ./macos/scripts/service_install_dnsredir_turkey.sh
-
-# 4. Hizmeti kaldırma + ağ ayarlarını eski haline döndürme
-sudo ./macos/scripts/service_remove.sh
 ```
 
 ## Sık Karşılaşılan Sorunlar

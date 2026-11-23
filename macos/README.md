@@ -36,6 +36,25 @@ O durumda alternatif olarak şu projelere de göz atabilirsiniz: **SpoofDPI**,
 - Xcode Command Line Tools: `xcode-select --install`
 - Yönetici (sudo) şifresi.
 
+## Kurulum (hazır paket)
+
+[Releases](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/latest) sayfasından
+[`goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip`](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip) dosyasını indirin.
+Paket Intel ve Apple Silicon için universal `ciadpi` (byedpi v0.17.3) içerir ve
+ad-hoc imzalıdır (Apple notarization yoktur). Kalıcı bir klasöre çıkarın
+(örn. `~/goodbyedpi`; İndirilenler/Masaüstü/Belgeler değil), ardından:
+
+```bash
+cd ~/goodbyedpi/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos
+xattr -dr com.apple.quarantine .     # Gatekeeper karantina işaretini kaldırır
+sudo ./macos/scripts/turkey_dnsredir.sh
+```
+
+İsterseniz indirmeyi yanındaki `.sha256` dosyası ile doğrulayın:
+`shasum -a 256 -c goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip.sha256`
+
+Aşağıdaki komutlar paket klasöründe de aynen çalışır (`./macos/scripts/...`).
+
 ## Kurulum (kaynaktan)
 
 ```bash

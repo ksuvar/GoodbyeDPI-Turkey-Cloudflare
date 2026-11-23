@@ -7,6 +7,7 @@ on:
       - master
     paths:
       - ".github/workflows/release-cloudflare.yml"
+      - "macos/**"
 
 permissions:
   contents: write
@@ -17,9 +18,13 @@ env:
   UPSTREAM_SHA256: b1f93b2e9434d93c5321275c4a3d0a87f3b822c552eceabdbeb1610c879e1863
   RELEASE_TAG: release-0.2.3rc3-turkey-cloudflare
   RELEASE_ARCHIVE: goodbyedpi-0.2.3rc3-turkey-cloudflare.zip
+  MACOS_ARCHIVE: goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip
+  BYEDPI_REF: v0.17.3
+  BYEDPI_COMMIT: 7efde1b1296eaaa187b70e951894dde17527489c
 
 jobs:
-  package:
+  windows:
+    name: Windows package
     runs-on: ubuntu-latest
 
     steps:
@@ -130,21 +135,106 @@ jobs:
           sha256sum "$RELEASE_ARCHIVE" > "$RELEASE_ARCHIVE.sha256"
           unzip -t "$RELEASE_ARCHIVE"
 
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: |
+            ${{ env.RELEASE_ARCHIVE }}
+            ${{ env.RELEASE_ARCHIVE }}.sha256
+          if-no-files-found: error
+
+  macos:
+    name: macOS package (universal)
+    runs-on: macos-15
+    env:
+      CFLAGS: -arch arm64 -arch x86_64 -mmacosx-version-min=12.0
+      LDFLAGS: -arch arm64 -arch x86_64 -mmacosx-version-min=12.0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify macOS scripts use Cloudflare DNS
+        run: |
+          set -e
+          for f in macos/build.sh macos/scripts/*.sh; do bash -n "$f"; done
+          if grep -rn -i -e "77\.88\." -e "yandex" macos/scripts; then
+            echo "Yandex DNS remains in a macOS script."
+            exit 1
+          fi
+          grep -n 'DEFAULT_DNS_V4_PRIMARY:-1.1.1.1' macos/scripts/_lib.sh
+          grep -n 'DEFAULT_DNS_V4_SECONDARY:-1.0.0.1' macos/scripts/_lib.sh
+
+      - name: Build universal ciadpi
+        run: |
+          ./macos/build.sh
+          test "$(git -C macos/third_party/byedpi rev-parse HEAD)" = "$BYEDPI_COMMIT"
+          lipo macos/bin/ciadpi -verify_arch arm64 x86_64
+          codesign --verify --verbose macos/bin/ciadpi
+          macos/bin/ciadpi --version || true
+
+      - name: Create macOS release archive
+        run: |
+          set -e
+          PKG="${MACOS_ARCHIVE%.zip}"
+          mkdir -p "$PKG/macos/bin" "$PKG/macos/scripts" "$PKG/macos/launchd" "$PKG/licenses"
+          cp macos/bin/ciadpi "$PKG/macos/bin/"
+          cp macos/scripts/*.sh "$PKG/macos/scripts/"
+          cp macos/launchd/com.cagritaskn.goodbyedpi-turkey.plist.template "$PKG/macos/launchd/"
+          cp macos/split-tunnel-domains.txt macos/README.md "$PKG/macos/"
+          cp README.md REVERT.md LICENSE "$PKG/"
+          cp macos/third_party/byedpi/LICENSE "$PKG/licenses/LICENSE-byedpi"
+          chmod 755 "$PKG/macos/bin/ciadpi" "$PKG/macos/scripts/"*.sh
+          # ditto keeps the executable bits and the ad-hoc code signature.
+          ditto -c -k --sequesterRsrc --keepParent "$PKG" "$MACOS_ARCHIVE"
+          shasum -a 256 "$MACOS_ARCHIVE" > "$MACOS_ARCHIVE.sha256"
+          unzip -l "$MACOS_ARCHIVE"
+
+      - name: Upload macOS package
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-package
+          path: |
+            ${{ env.MACOS_ARCHIVE }}
+            ${{ env.MACOS_ARCHIVE }}.sha256
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Verify checksums
+        working-directory: dist
+        run: sha256sum --check ./*.sha256
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+        working-directory: dist
         run: |
+          NOTES="GoodbyeDPI-Turkey ile aynı paket; varsayılan Yandex DNS yönlendirmesi Cloudflare IPv4 ve IPv6 DNS ile değiştirilmiştir.
+
+          - Windows: $RELEASE_ARCHIVE
+          - macOS (Intel ve Apple Silicon, universal): $MACOS_ARCHIVE — byedpi $BYEDPI_REF tabanlı, varsayılan DNS 1.1.1.1 / 1.0.0.1. Kurulum için README'deki macOS bölümüne bakın."
+          ASSETS=(
+            "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256"
+            "$MACOS_ARCHIVE" "$MACOS_ARCHIVE.sha256"
+          )
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" \
-              "$RELEASE_ARCHIVE" \
-              "$RELEASE_ARCHIVE.sha256" \
-              --clobber
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$RELEASE_TAG" --notes "$NOTES"
           else
-            gh release create "$RELEASE_TAG" \
-              "$RELEASE_ARCHIVE" \
-              "$RELEASE_ARCHIVE.sha256" \
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
               --target "$GITHUB_SHA" \
               --title "GoodbyeDPI Turkey Cloudflare 0.2.3rc3" \
-              --notes "GoodbyeDPI-Turkey ile aynı paket; varsayılan Yandex DNS yönlendirmesi Cloudflare IPv4 ve IPv6 DNS ile değiştirilmiştir."
+              --notes "$NOTES"
           fi
