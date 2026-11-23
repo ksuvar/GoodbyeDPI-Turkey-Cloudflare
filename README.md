@@ -1,5 +1,5 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-lightgrey.svg)](#macos-kullan%C4%B1c%C4%B1lar%C4%B1-i%CC%87%C3%A7in)
 [![Cloudflare DNS](https://img.shields.io/badge/DNS-Cloudflare-F38020?logo=cloudflare&logoColor=white)](#dns-ve-portu-düzenleme)
 [![Downloads](https://img.shields.io/github/downloads/ksuvar/GoodbyeDPI-Turkey-Cloudflare/total.svg)](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/)
 
@@ -9,6 +9,12 @@
 > Bu depo, [cagritaskn/GoodbyeDPI-Turkey](https://github.com/cagritaskn/GoodbyeDPI-Turkey) projesinin **Cloudflare DNS kullanan forkudur**. DPI atlatma yöntemleri, çalıştırılabilir dosyalar ve kullanım biçimi upstream sürümle aynıdır. Temel fark, DNS yönlendirmeli komut dosyalarında Rusya merkezli Yandex DNS yerine Amerikan şirketi Cloudflare'ın `1.1.1.1` ve `2606:4700:4700::1111` adreslerinin kullanılmasıdır.
 >
 > Cloudflare, anycast ağı kullanır; bu nedenle DNS sorguları genellikle Türkiye'deki veya ağ açısından en yakın Cloudflare noktasına yönlendirilir. Bu ifade, her sorgunun fiziksel olarak Türkiye sınırları içindeki tek bir sunucuda işleneceği garantisi anlamına gelmez.
+
+> **macOS desteği:** Bu fork artık macOS'ta da çalışır (Intel ve Apple Silicon); macOS komut dosyaları da varsayılan olarak Cloudflare DNS (`1.1.1.1` / `1.0.0.1`) kullanır.
+> Hızlı başlangıç için **[`macOS Kullanıcıları İçin`](#macos-kullan%C4%B1c%C4%B1lar%C4%B1-i%CC%87%C3%A7in)** başlığını ziyaret edebilirsiniz.
+
+> Detaylı kurulum ve kullanım talimatları için **[`macos/README.md`](macos/README.md)** dosyasına bakın.
+
 
 # SplitWire-Turkey Hakkında Önemli Not (29.07.2025)
 >
@@ -83,6 +89,36 @@ GoodbyeDPI Türkiye fork'unu batch dosyasını çalıştırarak kullanmak için 
 ## GoodbyeDPI'ı Kaldırmak ve DNS Ayarlarını Eski Haline Getirmek
 
 GoodbyeDPI'ı tamamen kapatmak ve silmek, bununla birlikte DNS atamasını kaldırmak için **[bu rehberi](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/blob/master/REVERT.md)** takip edebilirsiniz.
+
+## macOS Kullanıcıları İçin
+
+> [!NOTE]
+> macOS'ta WinDivert sürücüsü olmadığı için Windows kodu aynen çalışmaz.
+> Bu depo macOS tarafında **byedpi (`ciadpi`)** isimli, aynı DPI atlatma
+> tekniklerini kullanan ancak userspace bir SOCKS5 proxy olarak çalışan
+> aracı sarmalar. `--set-ttl` / `--auto-ttl` gibi sahte-paket+düşük-TTL
+> tabanlı yöntemler macOS'ta tam olarak desteklenmez; bunun yerine TLS
+> ClientHello bölme, ters sıralı segment gönderme, TLS kayıt bölme ve
+> HTTP başlık karıştırma kombinasyonları kullanılır. Detaylar ve tam
+> Windows ↔ macOS yöntem eşlemesi için **[`macos/README.md`](macos/README.md)**.
+
+macOS kullanıcıları için özet:
+
+```bash
+# 1. Tek seferlik kurulum
+git clone https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare.git
+cd GoodbyeDPI-Turkey-Cloudflare
+./macos/build.sh                                            # ciadpi'yi derler
+
+# 2. Tek seferlik kullanım (Ctrl-C ile çıkınca ayarlar otomatik geri alınır)
+sudo ./macos/scripts/turkey_dnsredir.sh
+
+# 3. Hizmet olarak kurma (her açılışta otomatik başlar)
+sudo ./macos/scripts/service_install_dnsredir_turkey.sh
+
+# 4. Hizmeti kaldırma + ağ ayarlarını eski haline döndürme
+sudo ./macos/scripts/service_remove.sh
+```
 
 ## Sık Karşılaşılan Sorunlar
 
