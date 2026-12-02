@@ -10,7 +10,7 @@
 >
 > Cloudflare, anycast ağı kullanır; bu nedenle DNS sorguları genellikle Türkiye'deki veya ağ açısından en yakın Cloudflare noktasına yönlendirilir. Bu ifade, her sorgunun fiziksel olarak Türkiye sınırları içindeki tek bir sunucuda işleneceği garantisi anlamına gelmez.
 
-> **macOS desteği:** Bu fork artık macOS'ta da çalışır (Intel ve Apple Silicon); macOS komut dosyaları da varsayılan olarak Cloudflare DNS (`1.1.1.1` / `1.0.0.1`) kullanır. Hazır paket: **[goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip)**
+> **macOS desteği:** Bu fork artık macOS'ta da çalışır (Intel ve Apple Silicon); macOS komut dosyaları da varsayılan olarak Cloudflare DNS (`1.1.1.1` / `1.0.0.1`) kullanır. Sürükle-bırak kurulum: **[GoodbyeDPI-Turkey-Cloudflare-macOS.dmg](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/GoodbyeDPI-Turkey-Cloudflare-macOS.dmg)**
 > Hızlı başlangıç için **[`macOS Kullanıcıları İçin`](#macos-kullan%C4%B1c%C4%B1lar%C4%B1-i%CC%87%C3%A7in)** başlığını ziyaret edebilirsiniz.
 
 > Detaylı kurulum ve kullanım talimatları için **[`macos/README.md`](macos/README.md)** dosyasına bakın.
@@ -102,7 +102,17 @@ GoodbyeDPI'ı tamamen kapatmak ve silmek, bununla birlikte DNS atamasını kald�
 > HTTP başlık karıştırma kombinasyonları kullanılır. Detaylar ve tam
 > Windows ↔ macOS yöntem eşlemesi için **[`macos/README.md`](macos/README.md)**.
 
-### Hazır Paket ile Kurulum (Önerilen)
+### Sürükle-Bırak Kurulum (En Kolay)
+
+1. **[GoodbyeDPI-Turkey-Cloudflare-macOS.dmg](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/GoodbyeDPI-Turkey-Cloudflare-macOS.dmg)** dosyasını indirip açın.
+2. Açılan pencerede **GoodbyeDPI-Turkey-Cloudflare** uygulamasını **Applications** klasörüne sürükleyin.
+3. Uygulamayı Applications klasöründen açın. İlk açılışta macOS "doğrulanamadı" uyarısı verirse **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünün altındaki **Yine de Aç** düğmesine basın ve uygulamayı tekrar açın. (Uygulama ücretsiz ve açık kaynaklıdır; Apple geliştirici imzası olmadığı için bu uyarı çıkar.)
+4. Listeden bir yöntem seçip **Devam**'a basın ve Mac şifrenizi girin. Seçilen yöntem hizmet olarak kurulur, Mac her açıldığında otomatik başlar ve **tüm yöntemler Cloudflare DNS** kullanır.
+
+- Standart yöntem işe yaramazsa uygulamayı tekrar açıp **SuperOnline Alternatif 1-6** yöntemlerini sırayla deneyin; yeni seçim eskisinin yerine geçer.
+- Kaldırmak için uygulamayı açıp **Kaldır (ayarları geri al)** seçeneğini çalıştırın, ardından uygulamayı çöp kutusuna atabilirsiniz. Kaldırmadan önce uygulamayı silmeyin.
+
+### Terminal ile Kurulum (ZIP)
 
 - [goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip) dosyasını indirin. Paket hem Intel hem Apple Silicon (M serisi) Mac'lerde çalışan universal bir `ciadpi` içerir; Xcode veya derleme gerekmez.
 - ZIP dosyasını kalıcı olarak duracağı bir konuma çıkarın, örneğin `~/goodbyedpi`. Hizmet bu klasördeki dosyaları kullanacağından kurulumdan sonra klasörü taşımayın. macOS'un gizlilik korumaları nedeniyle **İndirilenler, Masaüstü veya Belgeler** klasörlerini kullanmayın.
@@ -156,7 +166,7 @@ Bu sorun genellikle fiber tarife kullanıcılarının karşılaştığı bir sor
 
 ## DNS ve Port'u Düzenleme
 
-Bu forktaki DNS yönlendirmeli komut dosyalarında varsayılan olarak **Cloudflare DNS** kullanılmaktadır: IPv4 `1.1.1.1`, IPv6 `2606:4700:4700::1111` ve standart DNS portu `53`. Alternatif metod 1, 2 veya 6'yı kullanacaksanız, **Windows 10 için [buradan](https://www.ipsorgu.com/windows_10_dns_degistirme.php)**, **Windows 11 için [buradan](https://www.ipsorgu.com/windows_11_dns_degistirme.php)** bakarak Windows DNS ayarınızı IPv4 için `1.1.1.1` / `1.0.0.1`, IPv6 için `2606:4700:4700::1111` / `2606:4700:4700::1001` şeklinde ayarlayın. Alternatif metod 3, 4 ve 5 Cloudflare DNS'i doğrudan komut satırında kullanır.
+Bu forktaki DNS yönlendirmeli komut dosyalarında varsayılan olarak **Cloudflare DNS** kullanılmaktadır: IPv4 `1.1.1.1`, IPv6 `2606:4700:4700::1111` ve standart DNS portu `53`. Standart yöntem ve **tüm SuperOnline alternatif metodları (1-6)** Cloudflare DNS'i doğrudan komut satırında kullanır; Windows DNS ayarlarını elle değiştirmenize gerek yoktur.
 
 ## WinDivert.dll ve WinDivert64.sys Dosyalarını Silmek​
 
@@ -175,7 +185,7 @@ Eğer SuperOnline Fiber kullanıyorsanız ve "Discord update failed - retrying i
 
 - Yukarıda anlatılan işlemleri ``turkey_dnsredir_alternative(1/2/3/4/5/6)_superonline.cmd``
 komut dosyalarından biri ile veya  ``service_install_dnsredir_turkey_alternative(1/2/3/4/5/6)_superonline.cmd`` komut dosyaları ile yapmayı deneyin (Sağ tık > Yönetici Olarak Çalıştır, daha sonra pencere açıldığında herhangi bir tuşa basın).
-- Alternatif metod 1, 2 veya 6'yı kullanıyorsanız **Windows 10 için [buradan](https://www.ipsorgu.com/windows_10_dns_degistirme.php)**, **Windows 11 için [buradan](https://www.ipsorgu.com/windows_11_dns_degistirme.php)** bakarak Windows DNS ayarınızı IPv4 için `1.1.1.1` / `1.0.0.1`, IPv6 için `2606:4700:4700::1111` / `2606:4700:4700::1001` olarak değiştirin. Alternatif metod 3, 4 ve 5 Cloudflare DNS'i doğrudan kullanır.
+- Bu forkta 1'den 6'ya tüm alternatif metodlar Cloudflare DNS'i doğrudan kullanır; DNS ayarını elle değiştirmeniz gerekmez.
 - Ardından bilgisayarınızı yeniden başlatın.
 
 Bu şekilde de Discord update failed - retrying in ** seconds hatası alıyorsanız:

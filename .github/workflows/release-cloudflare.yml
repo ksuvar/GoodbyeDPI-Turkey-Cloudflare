@@ -8,9 +8,11 @@ on:
     paths:
       - ".github/workflows/release-cloudflare.yml"
       - "macos/**"
+      - "windows/**"
 
+# Builds only. Release assets are uploaded by the repository owner's account.
 permissions:
-  contents: write
+  contents: read
 
 env:
   UPSTREAM_URL: https://github.com/cagritaskn/GoodbyeDPI-Turkey/releases/download/release-0.2.3rc3-turkey/goodbyedpi-0.2.3rc3-turkey.zip
@@ -19,6 +21,7 @@ env:
   RELEASE_TAG: release-0.2.3rc3-turkey-cloudflare
   RELEASE_ARCHIVE: goodbyedpi-0.2.3rc3-turkey-cloudflare.zip
   MACOS_ARCHIVE: goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip
+  MACOS_DMG: GoodbyeDPI-Turkey-Cloudflare-macOS.dmg
   BYEDPI_REF: v0.17.3
   BYEDPI_COMMIT: 7efde1b1296eaaa187b70e951894dde17527489c
 
@@ -28,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download verified upstream package
         run: |
           curl --fail --location --retry 3 \
@@ -35,96 +40,32 @@ jobs:
             "$UPSTREAM_URL"
           echo "$UPSTREAM_SHA256  $UPSTREAM_ARCHIVE" | sha256sum --check
 
-      - name: Replace Yandex DNS with Cloudflare DNS
+      - name: Apply this fork's Cloudflare scripts
         run: |
+          set -e
           mkdir package
           unzip -q "$UPSTREAM_ARCHIVE" -d package
-          python3 <<'PY'
-          from pathlib import Path
-
-          package = Path("package")
-          old = (
-              b"--dns-addr 77.88.8.8 --dns-port 1253 "
-              b"--dnsv6-addr 2a02:6b8::feed:0ff --dnsv6-port 1253"
-          )
-          new = (
-              b"--dns-addr 1.1.1.1 --dns-port 53 "
-              b"--dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53"
-          )
-
-          replacements = 0
-          for path in package.glob("*.cmd"):
-              data = path.read_bytes()
-              count = data.count(old)
-              if count:
-                  path.write_bytes(data.replace(old, new))
-                  replacements += count
-
-          if replacements != 8:
-              raise SystemExit(
-                  f"Expected 8 DNS replacements, made {replacements}; upstream package changed."
-              )
-
-          readme = package / "README-BENİ OKU.txt"
-          text = readme.read_text(encoding="utf-8")
-          notice = (
-              "GoodbyeDPI-Turkey-Cloudflare\n\n"
-              "Bu paket cagritaskn/GoodbyeDPI-Turkey projesinin Cloudflare DNS "
-              "kullanan forkudur. DPI atlatma yöntemleri, çalıştırılabilir "
-              "dosyalar ve kullanım biçimi upstream paketle aynıdır. Varsayılan "
-              "DNS yönlendirmesi Yandex yerine Amerikan şirketi Cloudflare'ın "
-              "IPv4 1.1.1.1 ve IPv6 2606:4700:4700::1111 adreslerine "
-              "değiştirilmiştir. Cloudflare anycast ağı sayesinde sorgular "
-              "genellikle Türkiye'deki veya ağ açısından en yakın Cloudflare "
-              "noktasına yönlendirilir.\n\n"
-              "Kaynaklar:\n"
-              "- https://github.com/ValdikSS/GoodbyeDPI\n"
-              "- https://github.com/cagritaskn/GoodbyeDPI-Turkey\n\n"
-              "Bu dağıtım Apache License 2.0 koşulları altında sunulur. "
-              "Orijinal telif hakkı bildirimleri ve licenses klasöründeki "
-              "üçüncü taraf lisansları korunmuştur. Cloudflare bu projenin "
-              "geliştiricisi, sponsoru veya destekçisi değildir.\n\n\n"
-          )
-          text = notice + text
-          text = text.replace(
-              "goodbyedpi-0.2.3rc3-turkey.zip",
-              "goodbyedpi-0.2.3rc3-turkey-cloudflare.zip",
-          )
-          text = text.replace(
-              '"goodbyedpi-0.2.3rc3-turkey" klasörünü',
-              '"goodbyedpi-0.2.3rc3-turkey-cloudflare" klasörünü',
-          )
-          text = text.replace(
-              "Yandex DNS - 77.88.8.8/77.88.8.1 , "
-              "Cloudflare DNS - 1.1.1.1/1.0.0.1",
-              "Cloudflare DNS - 1.1.1.1/1.0.0.1",
-          )
-          text = text.replace(
-              "varsayılan olarak Yandex DNS kullanılmaktadır",
-              "varsayılan olarak Cloudflare DNS kullanılmaktadır",
-          )
-          text = text.replace(
-              "önayarlı olarak Yandex DNS kullanılmaktayken",
-              "önayarlı olarak Cloudflare DNS kullanılmaktayken",
-          )
-          readme.write_text(text, encoding="utf-8", newline="\r\n")
-          PY
+          # windows/ in this repo is the source of truth for every .cmd and the readme.
+          test "$(ls package/*.cmd | wc -l)" -eq "$(ls windows/*.cmd | wc -l)"
+          for f in windows/*.cmd; do
+            test -f "package/$(basename "$f")"
+            cp "$f" package/
+          done
+          cp "windows/README-BEN OKU.txt" "package/README-BENİ OKU.txt"
 
       - name: Verify package
         run: |
-          if grep --recursive --line-number \
-            --include="*.cmd" \
-            --regexp="77\\.88\\." \
-            --regexp="2a02:6b8" \
-            package; then
+          set -e
+          if grep -rn -e "77\.88\." -e "2a02:6b8" package --include="*.cmd"; then
             echo "Yandex DNS remains in a command file."
             exit 1
           fi
-          grep --recursive --line-number \
-            --include="*.cmd" \
-            --regexp="--dns-addr 1\\.1\\.1\\.1" \
-            --regexp="--dnsv6-addr 2606:4700:4700::1111" \
-            package
+          for f in package/*.cmd; do
+            [ "$(basename "$f")" = service_remove.cmd ] && continue
+            grep -q -- "--dns-addr 1\.1\.1\.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53" "$f" \
+              || { echo "Cloudflare DNS missing in $f"; exit 1; }
+          done
+          echo "All $(ls package/*.cmd | wc -l) command files OK"
 
       - name: Create release archive
         run: |
@@ -157,7 +98,7 @@ jobs:
       - name: Verify macOS scripts use Cloudflare DNS
         run: |
           set -e
-          for f in macos/build.sh macos/scripts/*.sh; do bash -n "$f"; done
+          for f in macos/build.sh macos/build_dmg.sh macos/scripts/*.sh; do bash -n "$f"; done
           if grep -rn -i -e "77\.88\." -e "yandex" macos/scripts; then
             echo "Yandex DNS remains in a macOS script."
             exit 1
@@ -190,6 +131,11 @@ jobs:
           shasum -a 256 "$MACOS_ARCHIVE" > "$MACOS_ARCHIVE.sha256"
           unzip -l "$MACOS_ARCHIVE"
 
+      - name: Build drag-and-drop DMG
+        run: |
+          ./macos/build_dmg.sh "$MACOS_DMG"
+          shasum -a 256 "$MACOS_DMG" > "$MACOS_DMG.sha256"
+
       - name: Upload macOS package
         uses: actions/upload-artifact@v4
         with:
@@ -197,44 +143,6 @@ jobs:
           path: |
             ${{ env.MACOS_ARCHIVE }}
             ${{ env.MACOS_ARCHIVE }}.sha256
+            ${{ env.MACOS_DMG }}
+            ${{ env.MACOS_DMG }}.sha256
           if-no-files-found: error
-
-  publish:
-    name: Publish GitHub release
-    needs: [windows, macos]
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Download packages
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Verify checksums
-        working-directory: dist
-        run: sha256sum --check ./*.sha256
-
-      - name: Publish GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        working-directory: dist
-        run: |
-          NOTES="GoodbyeDPI-Turkey ile aynı paket; varsayılan Yandex DNS yönlendirmesi Cloudflare IPv4 ve IPv6 DNS ile değiştirilmiştir.
-
-          - Windows: $RELEASE_ARCHIVE
-          - macOS (Intel ve Apple Silicon, universal): $MACOS_ARCHIVE — byedpi $BYEDPI_REF tabanlı, varsayılan DNS 1.1.1.1 / 1.0.0.1. Kurulum için README'deki macOS bölümüne bakın."
-          ASSETS=(
-            "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256"
-            "$MACOS_ARCHIVE" "$MACOS_ARCHIVE.sha256"
-          )
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
-            gh release edit "$RELEASE_TAG" --notes "$NOTES"
-          else
-            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
-              --target "$GITHUB_SHA" \
-              --title "GoodbyeDPI Turkey Cloudflare 0.2.3rc3" \
-              --notes "$NOTES"
-          fi

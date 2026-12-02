@@ -240,10 +240,9 @@ install_cleanup_trap() {
 # map to `--disorder 3+s`; the `-9` preset (no fake packet, fragment + record
 # split) maps cleanly to `--split 1+s --tlsrec 1+s`.
 #
-# DNS_MODE = "cloudflare" -> force the system DNS to Cloudflare (matches the
-#                         Windows scripts that pass --dns-addr 1.1.1.1).
-# DNS_MODE = "off"     -> leave DNS untouched (mirrors the Windows scripts
-#                         that do NOT pass --dns-addr).
+# DNS_MODE = "cloudflare" -> force the system DNS to Cloudflare. In this fork
+#                         every method does this, like the Windows scripts
+#                         that all pass --dns-addr 1.1.1.1.
 #
 # Edit the arrays below if you find a combination that works better for
 # your ISP and want to make it the default.
@@ -286,8 +285,7 @@ method_args() {
 
 method_dns_mode() {
     case "$1" in
-        default|alt3|alt4|alt5) echo "cloudflare" ;;
-        alt|alt2|alt6)          echo "off"    ;;
+        default|alt|alt2|alt3|alt4|alt5|alt6) echo "cloudflare" ;;
         *) die "Bilinmeyen yöntem: $1" ;;
     esac
 }

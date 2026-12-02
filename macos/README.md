@@ -36,7 +36,23 @@ O durumda alternatif olarak şu projelere de göz atabilirsiniz: **SpoofDPI**,
 - Xcode Command Line Tools: `xcode-select --install`
 - Yönetici (sudo) şifresi.
 
-## Kurulum (hazır paket)
+## Kurulum (sürükle-bırak, en kolay)
+
+[`GoodbyeDPI-Turkey-Cloudflare-macOS.dmg`](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/GoodbyeDPI-Turkey-Cloudflare-macOS.dmg) dosyasını açın,
+uygulamayı **Applications** klasörüne sürükleyin ve oradan çalıştırın. Uygulama
+bir yöntem listesi gösterir (Standart + SuperOnline Alternatif 1-6 + Kaldır),
+seçilen `service_install_*.sh` / `service_remove.sh` scriptini yönetici olarak
+çalıştırır. Scriptler ve `ciadpi` uygulamanın içinde
+(`Contents/Resources/macos/`) bulunur.
+
+Uygulama ad-hoc imzalıdır (Apple notarization yok). İlk açılışta macOS
+engellerse **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** deyin
+veya Terminal'den:
+`xattr -dr com.apple.quarantine /Applications/GoodbyeDPI-Turkey-Cloudflare.app`
+
+Kendiniz üretmek için: `./macos/build.sh && ./macos/build_dmg.sh`
+
+## Kurulum (ZIP, Terminal ile)
 
 [Releases](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/latest) sayfasından
 [`goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip`](https://github.com/ksuvar/GoodbyeDPI-Turkey-Cloudflare/releases/download/release-0.2.3rc3-turkey-cloudflare/goodbyedpi-0.2.3rc3-turkey-cloudflare-macos.zip) dosyasını indirin.
@@ -77,12 +93,12 @@ ve DNS ayarları **otomatik olarak eski haline döner**.
 
 ```bash
 sudo ./macos/scripts/turkey_dnsredir.sh                                  # varsayılan yöntem (Cloudflare DNS)
-sudo ./macos/scripts/turkey_dnsredir_alternative_superonline.sh          # DNS değiştirmez
-sudo ./macos/scripts/turkey_dnsredir_alternative2_superonline.sh         # DNS değiştirmez
+sudo ./macos/scripts/turkey_dnsredir_alternative_superonline.sh          # Cloudflare DNS
+sudo ./macos/scripts/turkey_dnsredir_alternative2_superonline.sh         # Cloudflare DNS
 sudo ./macos/scripts/turkey_dnsredir_alternative3_superonline.sh         # Cloudflare DNS
 sudo ./macos/scripts/turkey_dnsredir_alternative4_superonline.sh         # Cloudflare DNS
 sudo ./macos/scripts/turkey_dnsredir_alternative5_superonline.sh         # Cloudflare DNS
-sudo ./macos/scripts/turkey_dnsredir_alternative6_superonline.sh         # DNS değiştirmez
+sudo ./macos/scripts/turkey_dnsredir_alternative6_superonline.sh         # Cloudflare DNS
 ```
 
 ## Kullanım — Hizmet Olarak (Windows'taki `service_install_*.cmd` karşılığı)
@@ -143,12 +159,12 @@ Cloudflare DNS split tunnel modunda da gereklidir.
 | Yöntem (Windows)                          | Windows args                       | macOS byedpi args                                          | DNS         |
 |-------------------------------------------|------------------------------------|------------------------------------------------------------|-------------|
 | `turkey_dnsredir`                         | `-5 --set-ttl 5 --dns-addr C`      | `--split 1+s --disorder 3+s --tlsrec 3+s --mod-http h,d`   | Cloudflare  |
-| `turkey_dnsredir_alternative_superonline` | `--set-ttl 3`                      | `--disorder 3+s --tlsrec 3+s`                              | değiştirmez |
-| `turkey_dnsredir_alternative2_*`          | `-5`                               | `--split 1+s --disorder 3+s --mod-http h,d`                | değiştirmez |
+| `turkey_dnsredir_alternative_superonline` | `--set-ttl 3 --dns-addr C`         | `--disorder 3+s --tlsrec 3+s`                              | Cloudflare  |
+| `turkey_dnsredir_alternative2_*`          | `-5 --dns-addr C`                  | `--split 1+s --disorder 3+s --mod-http h,d`                | Cloudflare  |
 | `turkey_dnsredir_alternative3_*`          | `--set-ttl 3 --dns-addr C`         | `--disorder 1+s --tlsrec 1+s`                              | Cloudflare  |
 | `turkey_dnsredir_alternative4_*`          | `-5 --dns-addr C`                  | `--split 1+s --disorder 3+s --mod-http h,d`                | Cloudflare  |
 | `turkey_dnsredir_alternative5_*`          | `-9 --dns-addr C`                  | `--split 1+s --tlsrec 1+s --mod-http h,d`                  | Cloudflare  |
-| `turkey_dnsredir_alternative6_*`          | `-9`                               | `--split 1+s --tlsrec 1+s`                                 | değiştirmez |
+| `turkey_dnsredir_alternative6_*`          | `-9 --dns-addr C`                  | `--split 1+s --tlsrec 1+s`                                 | Cloudflare  |
 
 > `h,d` = `hcsmix,dcsmix` (HTTP Host başlığını karıştırır)
 > C = Cloudflare DNS (`1.1.1.1` / `1.0.0.1`)
@@ -183,5 +199,5 @@ sudo networksetup -setdnsservers              "Wi-Fi" Empty
   Bu durumda söz konusu uygulamanın ayarlarından proxy'yi elle
   `127.0.0.1:1080` olarak ayarlamanız gerekebilir.
 - **DNS sızıntısı**: SOCKS5 default olarak DNS sorgularını uzaktan çözer ama
-  bazı uygulamalar DNS'i kendi başına yapar. Bu yüzden script default yöntemde
+  bazı uygulamalar DNS'i kendi başına yapar. Bu yüzden scriptler tüm yöntemlerde
   sistem DNS'ini Cloudflare'e ayarlar.

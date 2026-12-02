@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # macOS karşılığı: turkey_dnsredir_alternative2_superonline.cmd
-# (Windows: goodbyedpi.exe -5   — DNS değiştirilmez)
+# (Windows: goodbyedpi.exe -5 --dns-addr 1.1.1.1 ...)
 #
-# Bu yöntemi kullandıktan SONRA DNS'inizi elle Cloudflare'e çevirin.
+# Cloudflare DNS otomatik atanır.
 
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"

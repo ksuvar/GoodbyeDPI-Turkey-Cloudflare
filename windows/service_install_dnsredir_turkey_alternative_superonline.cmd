@@ -8,12 +8,10 @@ echo DNS zorlamasini kaldiracak hizmeti yuklemek icin: (Alternatif Metod)
 echo Bu batch dosyasini yonetici olarak calistirmaniz gerekmektedir.
 echo Sag Tik - Yonetici Olarak Calistir.
 echo Eger yonetici olarak calistirdiysaniz herhangi bir tusa basin.
-echo Bu pencere kapandiktan sonra Windows ayarlarindan DNS degistirmeyi unutmayin.
-echo DNS degisikliginin ardindan bilgisayarinizi yeniden baslatin.
 pause
 sc stop "GoodbyeDPI"
 sc delete "GoodbyeDPI"
-sc create "GoodbyeDPI" binPath= "\"%CD%\%_arch%\goodbyedpi.exe\" --set-ttl 3" start= "auto"
+sc create "GoodbyeDPI" binPath= "\"%CD%\%_arch%\goodbyedpi.exe\" --set-ttl 3 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53" start= "auto"
 sc description "GoodbyeDPI" "Turkiye icin DNS zorlamasini kaldirir. Alternatif Metod"
 sc start "GoodbyeDPI"
 
